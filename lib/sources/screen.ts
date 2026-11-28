@@ -74,16 +74,22 @@ export function traktEntries(items: TraktItem[]): ExternalEntry[] {
   return [...out.values()];
 }
 
-export async function readTrakt(user: string, clientId?: string): Promise<ExternalEntry[]> {
+/**
+ * With `access` (the app allowed to write to Trakt), private profiles are read too and every list
+ * must come back whole: an empty list read by mistake would have everything sent again.
+ */
+export async function readTrakt(user: string, clientId?: string, access?: string): Promise<ExternalEntry[]> {
   if (!clientId) throw new MissingSetup('token');
-  const headers = { 'Content-Type': 'application/json', 'trakt-api-version': '2', 'trakt-api-key': clientId.trim() };
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'trakt-api-version': '2', 'trakt-api-key': clientId.trim() };
+  if (access) headers.Authorization = `Bearer ${access}`;
   const u = enc(user.trim());
   // The profile itself first: a 404 means no such user, a 401 a private profile.
   await fetchJson(`${TRAKT}/users/${u}`, { headers });
   const paths = ['watched/movies', 'watched/shows', 'ratings/movies', 'ratings/shows', 'watchlist/movies', 'watchlist/shows'];
   const lists: TraktItem[][] = [];
   for (const p of paths) {
-    lists.push(await fetchJson<TraktItem[]>(`${TRAKT}/users/${u}/${p}`, { headers }).catch(() => []));
+    const read = fetchJson<TraktItem[]>(`${TRAKT}/users/${u}/${p}`, { headers });
+    lists.push(access ? await read : await read.catch(() => []));
     await sleep(250);
   }
   return traktEntries(lists.flat());

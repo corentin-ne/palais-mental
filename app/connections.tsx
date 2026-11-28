@@ -30,6 +30,7 @@ import {
   usernameFrom,
 } from '@/lib/connect';
 import { relativeDay, timeOf } from '@/lib/format';
+import { anilistAuthorizeUrl, anilistViewer, canPush, traktDeviceLogin } from '@/lib/push';
 import { refreshRelated } from '@/lib/related';
 import { Service, useConnections } from '@/store/useConnections';
 import { useUi } from '@/store/useUi';
@@ -102,7 +103,7 @@ export default function ConnectionsScreen() {
       const result = await job();
       setLast(result);
       haptics.success();
-      toast(t('connect.synced', { added: result.added, updated: result.updated }));
+      toast(t('connect.synced', { added: result.added, updated: result.updated }) + (result.pushed ? ` · ${t('connect.pushed', { count: result.pushed })}` : ''));
       refreshRelated(true);
     } catch (err) {
       toast(errorText(t, err));
@@ -351,6 +352,7 @@ function ServiceCard({ service, busy, onSync, onExport, startOpen }: { service: 
             )}
             <Button label={t('connect.disconnect')} variant="ghost" compact onPress={() => useConnections.getState().setAccount(service, null)} disabled={!!busy} />
           </View>
+          {canPush(service) && <WriteBack service={service} busy={busy} onSync={onSync} />}
           {open && <Text style={styles.footnote}>{t(`connect.note.${service}`)}</Text>}
         </>
       ) : (
@@ -400,6 +402,107 @@ function ServiceCard({ service, busy, onSync, onExport, startOpen }: { service: 
             <Button label={t('connect.connect')} compact onPress={connect} disabled={!canConnect || !!busy} />
           </View>
         )
+      )}
+    </View>
+  );
+}
+
+/**
+ * Writing back to AniList, Hardcover or Trakt: once allowed, each sync also sends there what is here
+ * and missing there. Hardcover writes with the token already given; AniList and Trakt ask for theirs.
+ */
+function WriteBack({ service, busy, onSync }: { service: 'anilist' | 'hardcover' | 'trakt'; busy?: string; onSync: () => void }) {
+  const { t } = useTranslation();
+  const { palette } = useTheme();
+  const styles = useStyles();
+  const toast = useUi((s) => s.showToast);
+  const account = useConnections((s) => s.accounts[service])!;
+  const [value, setValue] = useState('');
+  const [waiting, setWaiting] = useState(false);
+  const [code, setCode] = useState<string>();
+  const allowed = service === 'hardcover' || !!account.writeToken;
+  const set = (patch: Parameters<ReturnType<typeof useConnections.getState>['setAccount']>[1]) => useConnections.getState().setAccount(service, patch);
+
+  const authorize = async () => {
+    const v = value.trim();
+    if (!v) return;
+    setWaiting(true);
+    try {
+      if (service === 'anilist') {
+        const name = await anilistViewer(v);
+        if (account.username && name.toLowerCase() !== account.username.toLowerCase()) {
+          toast(t('connect.write.otherUser', { name }));
+          return;
+        }
+        set({ writeToken: v, push: true, pushError: false });
+      } else {
+        let stop = false;
+        const ok = await traktDeviceLogin(
+          account.token!,
+          v,
+          (c, url) => {
+            setCode(c);
+            Linking.openURL(url).catch(() => undefined);
+          },
+          () => stop || !useConnections.getState().accounts.trakt,
+        );
+        stop = true;
+        if (!ok) {
+          toast(t('connect.write.expired'));
+          return;
+        }
+      }
+      setValue('');
+      setTimeout(onSync, 0);
+    } catch {
+      toast(t('connect.denied'));
+    } finally {
+      setWaiting(false);
+      setCode(undefined);
+    }
+  };
+
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={styles.row}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.label}>{t('connect.write.title', { name: NAMES[service] })}</Text>
+          <Text style={styles.hint}>{t('connect.write.hint')}</Text>
+        </View>
+        {allowed && <Switch value={!!account.push} label={t('connect.write.title', { name: NAMES[service] })} onValueChange={(v) => set({ push: v, pushError: false })} disabled={!!busy} />}
+      </View>
+      {allowed && account.push && account.pushError && <Text style={[styles.hint, { color: palette.danger }]}>{t('connect.write.failed')}</Text>}
+      {allowed && account.push && !account.pushError && !!account.lastPush && (
+        <Text style={styles.hint}>{t('connect.write.last', { when: `${relativeDay(account.lastPush)} ${timeOf(account.lastPush)}`, count: account.lastPushed ?? 0 })}</Text>
+      )}
+      {!allowed && (
+        <>
+          <Text style={styles.footnote}>{t(`connect.write.how.${service}`)}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <TextInput
+              value={value}
+              onChangeText={setValue}
+              placeholder={t(`connect.write.placeholder.${service}`)}
+              placeholderTextColor={palette.inkFaint}
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry={service === 'trakt' || value.length > 12}
+              style={[styles.input, styles.grow, noOutline]}
+              onSubmitEditing={authorize}
+            />
+            {service === 'anilist' && (
+              <Button
+                label={t('connect.getToken')}
+                icon="link"
+                variant="secondary"
+                compact
+                onPress={() => Linking.openURL(/^\d+$/.test(value.trim()) ? anilistAuthorizeUrl(value) : 'https://anilist.co/settings/developer').catch(() => undefined)}
+              />
+            )}
+          </View>
+          {code && <Text style={styles.label}>{t('connect.write.code', { code })}</Text>}
+          <Button label={t('connect.write.allow')} compact onPress={authorize} loading={waiting} disabled={!value.trim() || (service === 'anilist' && /^\d+$/.test(value.trim())) || !!busy} />
+        </>
       )}
     </View>
   );

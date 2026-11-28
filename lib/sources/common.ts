@@ -47,6 +47,11 @@ export interface ExternalEntry {
   hours?: number;
   /** Completion, 0–100. */
   percent?: number;
+  // What writing back needs to know of the entry there
+  /** The service's own status (AniList CURRENT/PAUSED…, Hardcover status id). */
+  listStatus?: string;
+  /** The service's id of the title itself (Hardcover book id). */
+  listRef?: number;
 }
 
 /** A source that needs something the account doesn't have (a key, a server address). */

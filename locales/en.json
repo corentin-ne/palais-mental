@@ -339,7 +339,7 @@
   "connect": {
     "title": "Connections",
     "rowHint": "Trakt, Letterboxd, Plex, Jellyfin, Goodreads, Steam, MyAnimeList and more",
-    "intro": "Bring in what you track elsewhere: public profiles need only a username; some services ask for a personal key you create on their site; media servers need their address. Everything is read from this phone and kept on it. Syncing only adds: what is missing here is added, what you watched, read or played there is marked here, nothing is removed. To send things the other way, export a file and import it on the service.",
+    "intro": "Bring in what you track elsewhere: public profiles need only a username; some services ask for a personal key you create on their site; media servers need their address. Everything is read from this phone and kept on it. Syncing only adds: what is missing here is added, what you watched, read or played there is marked here, nothing is removed. The other way: AniList, Hardcover and Trakt can get what they lack directly (once allowed); for the others, export a file and import it on the service.",
     "web": "In a browser most of these sites refuse to be read: use the phone app.",
     "connect": "Connect",
     "sync": "Sync now",
@@ -453,7 +453,27 @@
     "calendarName": "Palais Mental releases",
     "syncAll_one": "Sync {{count}} account",
     "syncAll_other": "Sync all {{count}} accounts",
-    "yours": "Start here"
+    "yours": "Start here",
+    "pushed_one": "{{count}} sent",
+    "pushed_other": "{{count}} sent",
+    "write": {
+      "title": "Send to {{name}}",
+      "hint": "After each sync, what is here and missing there is added there. Nothing is overwritten or removed: progress only moves forward, a rating is set only where there is none.",
+      "failed": "Sending failed: allow again or try later.",
+      "last": "Last sent {{when}} · {{count}} titles",
+      "otherUser": "This token belongs to {{name}}, not this account.",
+      "expired": "The code expired. Try again.",
+      "code": "Type the code {{code}} on trakt.tv/activate",
+      "allow": "Allow",
+      "how": {
+        "anilist": "On anilist.co › Settings › Developer, create a client with the redirect URL https://anilist.co/api/v2/oauth/pin. Paste its ID here and tap Get, allow, then paste the token shown.",
+        "trakt": "Paste your Trakt app’s Client Secret (same page as the Client ID), tap Allow and type the code shown on trakt.tv/activate."
+      },
+      "placeholder": {
+        "anilist": "Client ID, then token",
+        "trakt": "Client Secret"
+      }
+    }
   },
   "series": {
     "title": "In the same series",
