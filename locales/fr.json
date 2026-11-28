@@ -339,7 +339,7 @@
   "connect": {
     "title": "Connexions",
     "rowHint": "Trakt, Letterboxd, Plex, Jellyfin, Goodreads, Steam, MyAnimeList et plus",
-    "intro": "Récupérez ce que vous suivez ailleurs : un profil public ne demande qu’un nom d’utilisateur ; certains services demandent une clé personnelle à créer sur leur site ; les serveurs multimédias, leur adresse. Tout est lu depuis ce téléphone et reste dessus. La synchronisation ne fait qu’ajouter : ce qui manque ici est ajouté, ce que vous avez vu, lu ou joué là-bas est coché ici, rien n’est retiré. Pour l’autre sens, exportez un fichier et importez-le sur le service.",
+    "intro": "Récupérez ce que vous suivez ailleurs : un profil public ne demande qu’un nom d’utilisateur ; certains services demandent une clé personnelle à créer sur leur site ; les serveurs multimédias, leur adresse. Tout est lu depuis ce téléphone et reste dessus. La synchronisation ne fait qu’ajouter : ce qui manque ici est ajouté, ce que vous avez vu, lu ou joué là-bas est coché ici, rien n’est retiré. Pour l’autre sens : AniList, Hardcover et Trakt peuvent recevoir directement ce qui leur manque (une fois autorisés) ; pour les autres, exportez un fichier et importez-le sur le service.",
     "web": "Dans un navigateur, la plupart de ces sites refusent d’être lus : utilisez l’app sur téléphone.",
     "connect": "Connecter",
     "sync": "Synchroniser",
@@ -453,7 +453,27 @@
     "calendarName": "Sorties Palais Mental",
     "syncAll_one": "Synchroniser {{count}} compte",
     "syncAll_other": "Synchroniser les {{count}} comptes",
-    "yours": "Commence ici"
+    "yours": "Commence ici",
+    "pushed_one": "{{count}} envoyé",
+    "pushed_other": "{{count}} envoyés",
+    "write": {
+      "title": "Envoyer vers {{name}}",
+      "hint": "Après chaque synchro, ce qui est ici et manque là-bas y est ajouté. Rien n’est écrasé ni retiré : la progression ne fait qu’avancer, une note n’est mise que s’il n’y en a pas.",
+      "failed": "Envoi impossible : autorisez à nouveau ou réessayez plus tard.",
+      "last": "Dernier envoi {{when}} · {{count}} titres",
+      "otherUser": "Ce jeton est celui de {{name}}, pas de ce compte.",
+      "expired": "Code expiré. Réessayez.",
+      "code": "Tapez le code {{code}} sur trakt.tv/activate",
+      "allow": "Autoriser",
+      "how": {
+        "anilist": "Sur anilist.co › Settings › Developer, créez un client avec l’URL de redirection https://anilist.co/api/v2/oauth/pin. Collez son ID ici et touchez Obtenir, autorisez, puis collez le jeton affiché.",
+        "trakt": "Collez le Client Secret de votre app Trakt (même page que le Client ID), touchez Autoriser et entrez le code affiché sur trakt.tv/activate."
+      },
+      "placeholder": {
+        "anilist": "ID du client, puis jeton",
+        "trakt": "Client Secret"
+      }
+    }
   },
   "series": {
     "title": "Dans la même série",

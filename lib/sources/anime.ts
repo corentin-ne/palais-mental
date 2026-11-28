@@ -32,13 +32,19 @@ export async function readMal(user: string): Promise<ExternalEntry[]> {
   return out;
 }
 
-/** AniList: public lists through its GraphQL API (no token needed to read). */
-export async function readAnilist(user: string): Promise<ExternalEntry[]> {
+/**
+ * AniList: public lists through its GraphQL API (no token needed to read). With the token that
+ * lets the app write there, private entries are read too, so nothing is written over them.
+ */
+export async function readAnilist(user: string, token?: string): Promise<ExternalEntry[]> {
   const STATUS: Record<string, Status> = { CURRENT: 'watching', REPEATING: 'watching', PAUSED: 'watching', COMPLETED: 'watched', DROPPED: 'dropped', PLANNING: 'planned' };
   const query = `query ($name: String) { MediaListCollection(userName: $name, type: ANIME) { lists { entries {
     status progress score(format: POINT_10_DECIMAL) updatedAt completedAt { year month day }
     media { id idMal format episodes seasonYear title { romaji english } } } } } }`;
-  const json = await postJson<any>('https://graphql.anilist.co', JSON.stringify({ query, variables: { name: user.trim() } }), { 'Content-Type': 'application/json' });
+  const json = await postJson<any>('https://graphql.anilist.co', JSON.stringify({ query, variables: { name: user.trim() } }), {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  });
   if (json?.errors?.length) throw new Error(json.errors[0]?.message ?? 'AniList error');
   const out: ExternalEntry[] = [];
   for (const list of json?.data?.MediaListCollection?.lists ?? [])
@@ -60,6 +66,7 @@ export async function readAnilist(user: string): Promise<ExternalEntry[]> {
         total: Number(m.episodes) || undefined,
         watchedAt: completed ?? (Number(e.updatedAt) ? Number(e.updatedAt) * 1000 : undefined),
         rating: rating10(e.score),
+        listStatus: e.status,
       });
     }
   return out;

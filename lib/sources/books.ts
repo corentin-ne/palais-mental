@@ -211,7 +211,7 @@ export async function readHardcover(token?: string): Promise<ExternalEntry[]> {
   if (!token) throw new MissingSetup('token');
   const auth = token.trim().replace(/^bearer\s+/i, '');
   const query = `query { me { user_books(limit: 2000) { id status_id rating last_read_date date_added
-    book { title release_year contributions { author { name } } } edition { isbn_13 isbn_10 } } } }`;
+    book { id title release_year contributions { author { name } } } edition { isbn_13 isbn_10 } } } }`;
   const r = await fetch('https://api.hardcover.app/v1/graphql', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', authorization: `Bearer ${auth}` },
@@ -234,5 +234,7 @@ export async function readHardcover(token?: string): Promise<ExternalEntry[]> {
       status: STATUS[ub.status_id],
       watchedAt: ub.status_id === 3 ? anyDate(ub.last_read_date) ?? anyDate(ub.date_added) : undefined,
       rating: rating10(ub.rating, 2),
+      listStatus: String(ub.status_id),
+      listRef: Number(ub.book.id) || undefined,
     }));
 }

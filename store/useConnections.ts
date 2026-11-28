@@ -39,6 +39,18 @@ export interface Account {
   lastError?: boolean;
   /** HTTP status of the last failure (404: no such public profile), 0 when offline. */
   lastErrorStatus?: number;
+  // Writing back (AniList, Hardcover, Trakt): only what the service lacks is added there.
+  /** Send what's here and missing there after each sync. */
+  push?: boolean;
+  /** Token that allows writing (AniList token, Trakt access token). Hardcover writes with `token`. */
+  writeToken?: string;
+  /** Trakt: client secret and refresh token, to renew the access token. */
+  secret?: string;
+  refreshToken?: string;
+  writeExpires?: number;
+  lastPush?: number;
+  lastPushed?: number;
+  pushError?: boolean;
 }
 
 /** What an outside entry was matched to. `id` null: nothing found (retried after a while). */

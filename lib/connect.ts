@@ -3,7 +3,8 @@
  * `sources/`) is matched to a title here and merged in. Syncing only ever adds: titles missing
  * here are added, episodes and films watched elsewhere are marked, nothing is removed or unmarked.
  *
- * The other direction needs the service's own login, so it goes through their import pages:
+ * The other direction: AniList, Hardcover and Trakt, once allowed to, get what they lack after each
+ * sync (`push.ts`, same rule: only adds). For the others it goes through their import pages:
  * "Export what's missing" writes a file (Letterboxd CSV, MyAnimeList XML) with only what that
  * service doesn't have yet.
  */
@@ -21,6 +22,7 @@ import { letterboxdShortLink, readDiaryFile, readLetterboxd, readSerializd } fro
 import { readGamesFile, readRetroAchievements, readSteam } from './sources/games';
 import { readJellyfin, readKitsu, readPlex, readScreenFile, readTrakt } from './sources/screen';
 import { seasonHint, stripSeason } from './sources/seasons';
+import { PUSHERS, canPush, writeAccess } from './push';
 import { usernameFrom } from './sources/username';
 import { Show } from './types';
 import { useLibrary } from '@/store/useLibrary';
@@ -34,6 +36,8 @@ export interface SyncResult {
   added: number;
   updated: number;
   unmatched: string[];
+  /** Titles added or updated on the service itself (writing back). */
+  pushed?: number;
 }
 
 export type OnProgress = (done: number, total: number) => void;
@@ -61,12 +65,13 @@ export const SETUP: Record<Service, { username: boolean; token?: 'required' | 'o
   retroachievements: { username: true, token: 'required' },
 };
 
-export const READERS: Record<Service, (a: Account) => Promise<ExternalEntry[]>> = {
+/** `write`: the token that also writes there, so private entries are read and lists read whole. */
+export const READERS: Record<Service, (a: Account, write?: string) => Promise<ExternalEntry[]>> = {
   letterboxd: (a) => readLetterboxd(a.username),
   mal: (a) => readMal(a.username),
-  anilist: (a) => readAnilist(a.username),
+  anilist: (a, write) => readAnilist(a.username, write),
   serializd: (a) => readSerializd(a.username),
-  trakt: (a) => readTrakt(a.username, a.token),
+  trakt: (a, write) => readTrakt(a.username, a.token, write),
   kitsu: (a) => readKitsu(a.username),
   plex: (a) => readPlex(a.server, a.token),
   jellyfin: (a) => readJellyfin(a.server, a.token, a.username, 'jellyfin'),
@@ -394,10 +399,21 @@ export function syncService(service: Service, onProgress?: OnProgress, manual = 
     let user = usernameFrom(service, account.username);
     try {
       if (service === 'letterboxd' && /boxd\.it\//i.test(user)) user = await letterboxdShortLink(user);
-      const entries = await READERS[service]({ ...account, username: user });
+      // Writing back: a token that fails to renew only stops the writing, never the reading.
+      const write = account.push && canPush(service) ? await quiet(writeAccess(service, account), undefined) : undefined;
+      const entries = await READERS[service]({ ...account, username: user }, write);
       if (user !== account.username) setAccount(service, { username: user });
       const result = await applyEntries(entries, onProgress, manual);
       setAccount(service, { lastSync: Date.now(), lastChanges: result.added + result.updated, lastUnmatched: result.unmatched.length, lastError: false, lastErrorStatus: undefined });
+      if (account.push && canPush(service)) {
+        try {
+          if (!write) throw new HttpError(401);
+          result.pushed = await PUSHERS[service](useConnections.getState().accounts[service] ?? account, write, entries);
+          setAccount(service, { lastPush: Date.now(), lastPushed: result.pushed, pushError: false });
+        } catch {
+          setAccount(service, { pushError: true });
+        }
+      }
       return result;
     } catch (err) {
       setAccount(service, { lastError: true, lastErrorStatus: err instanceof HttpError ? err.status : 0 });
@@ -423,6 +439,7 @@ export async function syncAll(onProgress?: OnProgress, onService?: (service: Ser
       total.added += r.added;
       total.updated += r.updated;
       total.unmatched.push(...r.unmatched);
+      total.pushed = (total.pushed ?? 0) + (r.pushed ?? 0);
     } catch {
       failed++;
     }

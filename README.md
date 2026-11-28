@@ -44,7 +44,7 @@ npm test
   - *Your media server:* Plex, Jellyfin, Emby (local addresses included).
   - *Export files:* Letterboxd, IMDb, Trakt, TV Time, Netflix, Serializd, Goodreads, StoryGraph and other book lists, HowLongToBeat, Grouvee, Backloggd, Playnite and other game lists.
 
-  Syncing only adds: missing titles, what you finished there, ratings, pages and playtime. Nothing is removed. The other way goes through each service's import page: a Letterboxd CSV, a MyAnimeList XML (AniList reads it too), a Goodreads CSV (StoryGraph, Hardcover, BookWyrm), an IMDb CSV (Trakt, Simkl), and an .ics calendar of what's upcoming.
+  Syncing only adds: missing titles, what you finished there, ratings, pages and playtime. Nothing is removed. The other way, AniList (with a token from your own API client), Hardcover (the same token) and Trakt (device login with your app's Client Secret) can be written to directly, off by default: after each sync, what they lack is added there, progress and status only move forward, a rating only where there is none, and a title you removed there is not sent again. For the rest, each service's import page: a Letterboxd CSV, a MyAnimeList XML (AniList reads it too), a Goodreads CSV (StoryGraph, Hardcover, BookWyrm), an IMDb CSV (Trakt, Simkl), and an .ics calendar of what's upcoming.
 
 **Social**
 
